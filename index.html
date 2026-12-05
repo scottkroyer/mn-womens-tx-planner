@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MN Women's Treatment Tracker</title>
+<style>
+/* Plan: a phone-first working tool. One column, cards per program, state shown as pills. Cool slate neutrals, deep teal accent. */
+:root{--bg:#f3f5f7;--card:#ffffff;--ink:#17232d;--muted:#566673;--line:#d3dae0;--accent:#0c6a6f;--accent-ink:#ffffff;--soft:#e2eff0;
+--ok:#1f7a45;--warn:#9a5b00;--bad:#a8322d;--okbg:#e3f3e9;--warnbg:#fbefd6;--badbg:#f9e3e1;
+--body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--display:"Iowan Old Style","Charter","Palatino Linotype",Georgia,serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#111a21;--card:#1a262f;--ink:#e6edf2;--muted:#9fb0bd;--line:#31424e;--accent:#5fc4c8;--accent-ink:#082326;--soft:#1f3a3d;--ok:#6fd198;--warn:#f0bd62;--bad:#f1938c;--okbg:#17382a;--warnbg:#3d2f12;--badbg:#42211f}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#111a21;--card:#1a262f;--ink:#e6edf2;--muted:#9fb0bd;--line:#31424e;--accent:#5fc4c8;--accent-ink:#082326;--soft:#1f3a3d;--ok:#6fd198;--warn:#f0bd62;--bad:#f1938c;--okbg:#17382a;--warnbg:#3d2f12;--badbg:#42211f}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.2;margin:0;text-wrap:balance}
+a{color:var(--accent)}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+.muted{color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:20px 0 12px}
+header h1{font-size:1.6rem}
+header p{margin:6px 0 0;color:var(--muted);max-width:62ch}
+header p.priv{margin-top:10px;color:var(--ink);background:var(--soft);border-left:4px solid var(--accent);border-radius:6px;padding:8px 12px}
+.sum{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.sum div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:.9rem}
+.sum b{font-variant-numeric:tabular-nums;font-size:1.05rem;margin-right:4px}
+.sum .due b{color:var(--bad)}
+#warn{display:none;margin-top:12px;background:var(--warnbg);color:var(--warn);border-radius:8px;padding:10px 12px;font-size:.92rem}
+</style>
+<header class="wrap">
+  <h1>MN Women's Treatment Tracker</h1>
+  <p>Women-only programs in Minnesota that treat substance use and mental health together. Pick the programs you want, call them, and keep your notes here. You can also use this page to help someone you care about.</p>
+  <p class="priv"><b>Your notes stay on this device.</b> Everything you enter is stored only in this browser. Nothing you enter is uploaded, shared or tracked. Clearing your browser history or site data erases it, so use the Backup tab to keep a copy.</p>
+  <div class="sum" id="sum" aria-live="polite"></div>
+  <div id="warn" role="status">This browser is not saving changes. Use the Backup tab to copy your notes before you close the page.</div>
+</header>
+
+<style>
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:6px;overflow-x:auto;padding-top:8px;padding-bottom:8px}
+nav a{flex:none;text-decoration:none;color:var(--ink);padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:.95rem}
+nav a[aria-current="page"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+</style>
+<nav aria-label="Sections"><div class="wrap">
+  <a href="#my-list" data-v="my-list">My list</a>
+  <a href="#programs" data-v="programs">Programs</a>
+  <a href="#steps" data-v="steps">Steps</a>
+  <a href="#crisis-lines" data-v="crisis-lines">Crisis lines</a>
+  <a href="#backup" data-v="backup">Backup</a>
+</div></nav>
+
+<style>
+main{padding:16px 0 40px}
+section[hidden]{display:none}
+.lead{margin:0 0 14px;color:var(--muted);max-width:65ch}
+.grp{font-size:1.15rem;margin:22px 0 10px}
+.list{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card h3{font-size:1.1rem}
+.meta{color:var(--muted);font-size:.92rem;margin-top:2px}
+.note{margin:8px 0 0;font-size:.95rem}
+.flag{display:inline-block;background:var(--warnbg);color:var(--warn);border-radius:6px;padding:1px 8px;font-size:.82rem;font-weight:700;margin-top:8px}
+.phones{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.phones a{display:inline-flex;flex-direction:column;text-decoration:none;background:var(--soft);color:var(--ink);border-radius:8px;padding:6px 12px;min-width:132px}
+.phones a small{color:var(--muted);font-size:.78rem}
+.phones a span{font-weight:700;font-variant-numeric:tabular-nums;color:var(--accent)}
+.btn{border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.danger{border-color:var(--bad);background:transparent;color:var(--bad)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.filters input,.filters select{flex:1 1 160px;min-width:0}
+input[type=text],input[type=date],input[type=tel],input[type=search],select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+textarea{min-height:84px;resize:vertical}
+label.f{display:block;font-size:.85rem;color:var(--muted);margin-top:10px}
+label.f>*{margin-top:3px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+@media (max-width:440px){.two{grid-template-columns:1fr}}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:700;background:var(--soft);color:var(--ink)}
+.pill.ok{background:var(--okbg);color:var(--ok)}
+.pill.warn{background:var(--warnbg);color:var(--warn)}
+.pill.bad{background:var(--badbg);color:var(--bad)}
+.head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.checks{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:2px}
+.checks label{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer}
+.checks input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--accent)}
+.checks input:checked+span{color:var(--muted);text-decoration:line-through}
+details{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+summary{cursor:pointer;font-weight:700}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:10px;padding:18px;color:var(--muted)}
+.due{color:var(--bad);font-weight:700}
+.tel{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.tel:last-child{border-bottom:0}
+.tel a{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:6px 14px;border-radius:999px;font-size:.88rem;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+footer{color:var(--muted);font-size:.86rem;padding:0 0 32px}
+footer p{max-width:70ch;margin:0 0 8px}
+</style>
+<main class="wrap" id="app">
+
+  <section id="v-my-list" hidden>
+    <p class="lead">The programs you picked. Set a status, write down who you spoke with, and note your next step. Everything saves in this browser on this device.</p>
+    <div class="list" id="mine"></div>
+  </section>
+
+  <section id="v-programs" hidden>
+    <p class="lead">Twenty programs, metro first. Tap a number to call. Add the ones you plan to contact to your list.</p>
+    <div class="filters">
+      <input type="search" id="q" placeholder="Search name or city" aria-label="Search programs">
+      <select id="ftype" aria-label="Filter by type">
+        <option value="">All types</option>
+        <option>Residential</option>
+        <option>Mental health IRTS</option>
+        <option>Outpatient with lodging</option>
+      </select>
+    </div>
+    <div id="progs"></div>
+    <h2 class="grp">Add a program of your own</h2>
+    <div class="card">
+      <p class="note" style="margin-top:0">For a program that is not listed here, such as one that serves men and women but houses women separately.</p>
+      <div class="two">
+        <label class="f" for="c-name">Program name<input type="text" id="c-name" autocomplete="off"></label>
+        <label class="f" for="c-loc">City<input type="text" id="c-loc" autocomplete="off"></label>
+        <label class="f" for="c-main">Main phone<input type="tel" id="c-main" autocomplete="off"></label>
+        <label class="f" for="c-intake">Intake phone (optional)<input type="tel" id="c-intake" autocomplete="off"></label>
+      </div>
+      <div class="row"><button class="btn" data-act="addcustom">Add to my list</button><span class="muted" id="c-msg"></span></div>
+    </div>
+  </section>
+
+  <section id="v-steps" hidden>
+    <p class="lead">A general order of steps for getting from a crisis stay, a shelter or an unsafe place into a longer program. Check each one off as you finish it. You do not have to do them alone: a case manager, a peer recovery specialist or someone you trust can make these calls with you.</p>
+    <div class="card"><ul class="checks" id="steps"></ul></div>
+  </section>
+
+  <section id="v-crisis-lines" hidden>
+    <p class="lead">If you are in immediate danger, call 911. These lines are for urgent help and for short stays while you wait for a program bed. The county lines below serve Hennepin and Ramsey counties. Numbers for other counties are at the bottom.</p>
+    <div class="card" id="crisis"></div>
+    <div class="card" style="margin-top:12px">
+      <h3>Outside Hennepin and Ramsey counties</h3>
+      <p class="note">Every county and Tribal Nation in Minnesota has its own crisis line, answered 24 hours a day. Find yours in the <a href="https://mn.gov/dhs/mental-health/adult-services/resources/crisis-contacts/">state directory of crisis numbers</a> (mn.gov/dhs, Adult mental health, Crisis contacts).</p>
+      <p class="note">You can also call or text 988 from anywhere in Minnesota.</p>
+    </div>
+  </section>
+
+  <section id="v-backup" hidden>
+    <p class="lead">Your list, notes and checkmarks live only in this browser on this device. Clearing browser data erases them. Copy a backup to keep them safe or to move them to another device.</p>
+    <div class="card">
+      <label class="f" for="bk" style="margin-top:0">Backup text</label>
+      <textarea id="bk" spellcheck="false" style="min-height:140px;font-size:.82rem"></textarea>
+      <div class="row">
+        <button class="btn" data-act="copy">Copy backup</button>
+        <button class="btn ghost" data-act="restore">Restore from the text above</button>
+        <span class="muted" id="bk-msg"></span>
+      </div>
+      <p class="note muted">To restore, paste a backup into the box, then press Restore. It replaces what is saved here.</p>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h3>Erase everything</h3>
+      <p class="note">Removes your list, notes and checkmarks from this browser.</p>
+      <div class="row"><button class="btn danger" data-act="wipe" id="wipe">Erase my saved data</button></div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="wrap">
+  <p>Phone numbers were gathered in December 2026 from state licensing records, accreditation listings and program websites. Call each program to confirm beds, coverage and wait times.</p>
+  <p>This page is an organizer. It does not give medical advice.</p>
+</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+var PROGRAMS = [
+ {id:'anchor',r:'metro',n:'Anchor House (People Incorporated)',loc:'St. Paul',t:'Mental health IRTS',main:'651-774-0011',intake:'651-774-0011',note:'Central Access line, weekdays 7 a.m. to 5 p.m. 13 beds. The only mental-health-licensed program on this list. Admission is by referral and needs a mental illness diagnosis.'},
+ {id:'wayside',r:'metro',n:"Wayside Women's Treatment Center",loc:'St. Louis Park',t:'Residential',main:'651-242-5540',intake:'651-242-5540',note:'Up to 41 women with co-occurring substance use and mental health diagnoses. Trauma-informed.'},
+ {id:'anew',r:'metro',n:'ANEW Chemical Health Services',loc:'St. Paul',t:'Residential',main:'651-600-3955',note:'Women only. Residential treatment, plus outpatient treatment with sober housing.'},
+ {id:'tapestry',r:'metro',n:'EOSIS Tapestry',loc:'St. Paul',t:'Residential',main:'651-489-7740',note:'Women-only residential care for substance use and co-occurring mental health.'},
+ {id:'mntcmpls',r:'metro',n:"MnTC Minneapolis women's houses, including Freedom Manor",loc:'Minneapolis',t:'Residential',main:'612-373-3366',intake:'612-373-3366',note:'Minnesota Adult & Teen Challenge. Three women-only houses. One admissions line also covers Rochester, Brainerd and Wellcome Manor. Secular or faith-based track.'},
+ {id:'nuway3',r:'metro',n:'NUWAY III',loc:'Minneapolis',t:'Residential',main:'612-767-0309',note:'Women-only residential program for substance use and co-occurring mental health concerns.'},
+ {id:'parkave',r:'metro',n:"Park Avenue Center women's program",loc:'Minneapolis',t:'Outpatient with lodging',main:'612-871-7443',note:"Women's programs are at 2318 Park Ave S. Covers chemical dependency and co-occurring disorders."},
+ {id:'northstar',r:'metro',n:"NorthStar Regional women's residential",loc:'Chaska',t:'Residential',main:'952-448-6557',intake:'833-677-4673',note:'Women 18 and older with substance use, mental health and psychiatric issues.'},
+ {id:'abria',r:'metro',n:"Abria Recovery Women's Residential",loc:'Apple Valley',t:'Residential',main:'952-406-8105',note:'Number is the Burnsville office. Ask for the women\'s residential program.'},
+ {id:'newbeg',r:'metro',n:"EOSIS New Beginnings Women's",loc:'Waverly',t:'Residential',main:'800-487-8758',note:'Small-group, trauma-informed program about 40 miles west of Minneapolis.'},
+ {id:'radias',r:'metro',n:'RADIAS Health residential programs',loc:'Maplewood, Minneapolis, Bloomington',t:'Mental health IRTS',main:'651-291-1979',note:'Intake lines by program: Community Foundations 651-221-9880, ReEntry House 612-869-2411, Carlson Drake House 952-888-5611. Ask which of their programs is women-only.'},
+ {id:'rechope',r:'greater',n:'Recovering Hope',loc:'Mora',t:'Residential',main:'320-364-1300',intake:'844-314-4673',note:'108 beds. Women, pregnant women, and mothers with children up to age 5. Largest capacity on this list.'},
+ {id:'meadow',r:'greater',n:'EOSIS Meadow Creek',loc:'Pine City',t:'Residential',main:'763-444-4838',note:"Women's residential program."},
+ {id:'mntcbrd',r:'greater',n:"MnTC Brainerd Women's Center",loc:'Brainerd',t:'Outpatient with lodging',main:'612-373-3366',intake:'612-373-3366',note:'Intensive outpatient with lodging. Stays average about 90 days.'},
+ {id:'turnabout',r:'greater',n:"Project Turnabout Willmar Women's Residential",loc:'Willmar',t:'Residential',main:'320-214-7744',intake:'320-564-4911',note:'Women only. Treats co-occurring disorders.'},
+ {id:'wellcome',r:'greater',n:'Wellcome Manor',loc:'Garden City, near Mankato',t:'Residential',main:'507-546-3295',intake:'507-546-3295',note:'Women with or without children. Now part of MnTC, so the MnTC admissions line may also place here.'},
+ {id:'mntcroch',r:'greater',n:"MnTC Rochester Women's Center",loc:'Rochester',t:'Residential',main:'507-218-3460',intake:'612-373-3366',note:'Short-term treatment plus a 12-month recovery program for women with co-occurring disorders.'},
+ {id:'gables',r:'greater',n:'The Gables (NUWAY)',loc:'Rochester',t:'Residential',main:'507-282-2500',note:"Women's substance use and co-occurring mental health treatment since 1983."},
+ {id:'pathway',r:'greater',n:"Pathway House Women's Program",loc:'Rochester',t:'Residential',main:'507-287-6121',note:'Women-only residential program with dual-diagnosis treatment.'},
+ {id:'martymann',r:'greater',n:'Marty Mann House (CADT)',loc:'Duluth',t:'Residential',main:'218-723-8444',note:"Center for Alcohol and Drug Treatment's residential program for women."}
+];
+var REGIONS = [['metro','Twin Cities metro'],['greater','Greater Minnesota'],['custom','Added by you']];
+var STATUSES = [['new','Not called yet',''],['msg','Called, left a message','warn'],['talk','Spoke with them',''],['ref','Referral sent',''],['wait','On the waitlist','warn'],['intake','Intake scheduled','ok'],['in','Admitted','ok'],['no','Not a fit','bad']];
+var ASK = [['wait','Current wait for a bed'],['cover','Whether they accept your insurance or Medical Assistance'],['paper','What paperwork or assessment they need from you'],['checkin','Whether the waitlist needs a check-in call, and how often'],['staff','Whether any male staff work on site or overnight'],['tour','Whether you can visit or tour before you decide']];
+var STEPS = [
+ ['county','Find out which county your coverage is through. That county handles your referrals and funding.'],
+ ['cover','Check what coverage you have: Medical Assistance, private insurance, or none. If you have none, ask the county about the Behavioral Health Fund.'],
+ ['assess','Get a copy of your most recent assessment, or the name of the person who did it. If you have not had one, ask a crisis center or a program where to get one.'],
+ ['multi','Ask your assessor to send referrals to several programs at once, so you are not waiting on only one.'],
+ ['cm','Ask the county or the crisis center whether you can have a case manager.'],
+ ['pick','Pick four to six programs from the Programs tab and add them to your list.'],
+ ['call','Call each one. Ask the six questions on its card and write down the answers.'],
+ ['rules','Write down each waitlist\'s check-in rule so you do not lose your spot.'],
+ ['bridge','Line up a safe place to stay while you wait: a crisis residence, withdrawal management, or a women\'s shelter bed. The Crisis lines tab has the numbers.'],
+ ['ride','Plan your ride to intake. Ask the program whether it offers transportation.'],
+ ['docs','Gather what intake asks for: your ID, insurance card and medication list.'],
+ ['after','Before you finish the program, ask about its discharge plan and what support comes next.']
+];
+var CRISIS = [
+ ['988 Suicide & Crisis Lifeline','Call or text, 24/7','988'],
+ ['Hennepin County COPE mobile crisis','Adults, 24/7','612-596-1223'],
+ ['Ramsey County adult crisis line','24/7. Covers St. Paul and White Bear Lake','651-266-7900'],
+ ['1800 Chicago walk-in center','Hennepin County, daily 9 a.m. to 9 p.m.','612-879-3115'],
+ ['1800 Chicago crisis residence','Phone screening for a 3 to 10 day stay','612-540-5700'],
+ ['Hennepin Shelter Hotline','Ask about women-only beds','612-204-8200'],
+ ['People Incorporated Central Access','Crisis residences and IRTS openings, weekdays 7 to 5','651-774-0011']
+];
+
+var KEY = 'mn-wtt-v1';
+var state = {v:1,picked:{},steps:{},custom:[]};
+var storageOK = true;
+try { var raw = localStorage.getItem(KEY); if (raw) { var p = JSON.parse(raw); if (p && p.picked) state = normalize(p); } } catch (e) { storageOK = false; }
+
+function normalize(p){return {v:1,picked:p.picked||{},steps:p.steps||{},custom:Array.isArray(p.custom)?p.custom:[]};}
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function nice(iso){if(!iso)return '';var a=iso.split('-');var d=new Date(+a[0],+a[1]-1,+a[2]);return d.toLocaleDateString(undefined,{month:'short',day:'numeric'});}
+function all(){return PROGRAMS.concat(state.custom.map(function(c){return {id:c.id,r:'custom',n:c.name,loc:c.loc||'',t:'Added by you',main:c.main||'',intake:c.intake||'',note:''};}));}
+function find(id){var a=all();for(var i=0;i<a.length;i++)if(a[i].id===id)return a[i];return null;}
+function tel(num){var d=String(num).replace(/\D/g,'');if(d.length===10)d='1'+d;return d.length>3?'+'+d:d;}
+function toast(msg){var t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(function(){t.classList.remove('on');},1200);}
+function save(quiet){
+  try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true;if(!quiet)toast('Saved');}catch(e){storageOK=false;}
+  $('warn').style.display=storageOK?'none':'block';
+  renderSum();
+}
+function phones(p){
+  var h='<div class="phones">';
+  if(p.main)h+='<a href="tel:'+tel(p.main)+'"><small>Main</small><span>'+esc(p.main)+'</span></a>';
+  if(p.intake&&p.intake!==p.main)h+='<a href="tel:'+tel(p.intake)+'"><small>Intake</small><span>'+esc(p.intake)+'</span></a>';
+  else if(p.main)h+='<a href="tel:'+tel(p.main)+'"><small>Intake</small><span>'+(p.intake?'Same line':'Ask at main number')+'</span></a>';
+  return h+'</div>';
+}
+function statusOf(id){var s=state.picked[id]&&state.picked[id].status||'new';for(var i=0;i<STATUSES.length;i++)if(STATUSES[i][0]===s)return STATUSES[i];return STATUSES[0];}
+
+function renderSum(){
+  var ids=Object.keys(state.picked),w=0,k=0,due=0,t=today();
+  ids.forEach(function(id){var e=state.picked[id];if(e.status==='wait')w++;if(e.status==='intake')k++;if(e.nextDate&&e.nextDate<=t&&e.status!=='in'&&e.status!=='no')due++;});
+  $('sum').innerHTML='<div><b>'+ids.length+'</b>on my list</div><div><b>'+w+'</b>waitlisted</div><div><b>'+k+'</b>intake scheduled</div><div class="'+(due?'due':'')+'"><b>'+due+'</b>follow-ups due</div>';
+}
+
+function renderProgs(){
+  var q=$('q').value.trim().toLowerCase(),ft=$('ftype').value,h='';
+  REGIONS.forEach(function(rg){
+    var rows=all().filter(function(p){return p.r===rg[0]&&(!ft||p.t===ft)&&(!q||(p.n+' '+p.loc).toLowerCase().indexOf(q)>-1);});
+    if(!rows.length)return;
+    h+='<h2 class="grp">'+rg[1]+' <span class="muted" style="font-family:var(--body);font-size:.9rem;font-weight:400">'+rows.length+'</span></h2><div class="list">';
+    rows.forEach(function(p){
+      var on=!!state.picked[p.id];
+      h+='<article class="card"><div class="head"><div><h3>'+esc(p.n)+'</h3><div class="meta">'+esc(p.loc)+(p.loc?' · ':'')+esc(p.t)+'</div></div>'+(on?'<span class="pill '+statusOf(p.id)[2]+'">'+statusOf(p.id)[1]+'</span>':'')+'</div>';
+      if(p.flag)h+='<span class="flag">'+esc(p.flag)+'</span>';
+      if(p.note)h+='<p class="note">'+esc(p.note)+'</p>';
+      h+=phones(p)+'<div class="row">'+(on?'<a class="btn ghost" href="#my-list" style="text-decoration:none">On my list. Open it</a>':'<button class="btn" data-act="add" data-id="'+p.id+'">Add to my list</button>')+'</div></article>';
+    });
+    h+='</div>';
+  });
+  $('progs').innerHTML=h||'<div class="empty">No programs match that search.</div>';
+}
+
+function renderMine(){
+  var ids=Object.keys(state.picked),t=today();
+  if(!ids.length){$('mine').innerHTML='<div class="empty">Your list is empty. Open <a href="#programs">Programs</a> and add the ones you plan to call.</div>';return;}
+  ids.sort(function(a,b){var x=state.picked[a].nextDate||'9999',y=state.picked[b].nextDate||'9999';return x<y?-1:x>y?1:0;});
+  var h='';
+  ids.forEach(function(id){
+    var p=find(id),e=state.picked[id];if(!p)return;
+    var st=statusOf(id),over=e.nextDate&&e.nextDate<=t&&e.status!=='in'&&e.status!=='no';
+    var done=ASK.filter(function(a){return e.checks&&e.checks[a[0]];}).length;
+    h+='<article class="card" data-card="'+id+'"><div class="head"><div><h3>'+esc(p.n)+'</h3><div class="meta">'+esc(p.loc)+(p.loc?' · ':'')+esc(p.t)+'</div></div><span class="pill '+st[2]+'">'+st[1]+'</span></div>';
+    if(p.flag)h+='<span class="flag">'+esc(p.flag)+'</span>';
+    h+=phones(p);
+    h+='<div class="row"><button class="btn ghost" data-act="log" data-id="'+id+'">Log a call today</button><span class="muted">'+(e.lastCall?'Last call '+nice(e.lastCall):'No calls logged')+'</span>'+(over?'<span class="due">Follow-up due '+nice(e.nextDate)+'</span>':'')+'</div>';
+    h+='<div class="two">';
+    h+='<label class="f" for="st-'+id+'">Status<select id="st-'+id+'" data-f="status" data-id="'+id+'">'+STATUSES.map(function(s){return '<option value="'+s[0]+'"'+(s[0]===(e.status||'new')?' selected':'')+'>'+s[1]+'</option>';}).join('')+'</select></label>';
+    h+='<label class="f" for="ct-'+id+'">Who you spoke with<input type="text" id="ct-'+id+'" data-f="contact" data-id="'+id+'" value="'+esc(e.contact)+'" autocomplete="off"></label>';
+    h+='<label class="f" for="wt-'+id+'">Wait time they quoted<input type="text" id="wt-'+id+'" data-f="wait" data-id="'+id+'" value="'+esc(e.wait)+'" autocomplete="off"></label>';
+    h+='<label class="f" for="nd-'+id+'">Follow up on<input type="date" id="nd-'+id+'" data-f="nextDate" data-id="'+id+'" value="'+esc(e.nextDate)+'"></label>';
+    h+='</div>';
+    h+='<label class="f" for="nx-'+id+'">Next step<input type="text" id="nx-'+id+'" data-f="next" data-id="'+id+'" value="'+esc(e.next)+'" autocomplete="off" placeholder="Example: fax assessment, call back Tuesday"></label>';
+    h+='<label class="f" for="nt-'+id+'">Notes<textarea id="nt-'+id+'" data-f="notes" data-id="'+id+'">'+esc(e.notes)+'</textarea></label>';
+    h+='<details'+(done<ASK.length&&done>0?' open':'')+'><summary>Questions to ask <span class="muted" style="font-weight:400">'+done+' of '+ASK.length+' answered</span></summary><ul class="checks">'+ASK.map(function(a){return '<li><label for="ck-'+id+'-'+a[0]+'"><input type="checkbox" id="ck-'+id+'-'+a[0]+'" data-ck="'+a[0]+'" data-id="'+id+'"'+(e.checks&&e.checks[a[0]]?' checked':'')+'><span>'+a[1]+'</span></label></li>';}).join('')+'</ul></details>';
+    h+='<div class="row"><button class="btn danger" data-act="remove" data-id="'+id+'">Remove from my list</button></div></article>';
+  });
+  $('mine').innerHTML=h;
+}
+
+function renderSteps(){
+  $('steps').innerHTML=STEPS.map(function(s){return '<li><label for="sp-'+s[0]+'"><input type="checkbox" id="sp-'+s[0]+'" data-step="'+s[0]+'"'+(state.steps[s[0]]?' checked':'')+'><span>'+esc(s[1])+'</span></label></li>';}).join('');
+}
+function renderCrisis(){
+  $('crisis').innerHTML=CRISIS.map(function(c){return '<div class="tel"><div><b>'+esc(c[0])+'</b><div class="meta">'+esc(c[1])+'</div></div><a href="tel:'+tel(c[2])+'">'+esc(c[2])+'</a></div>';}).join('');
+}
+function renderBackup(){$('bk').value=JSON.stringify(state);$('bk-msg').textContent='';}
+
+var VIEWS=['my-list','programs','steps','crisis-lines','backup'];
+function show(){
+  var v=location.hash.replace('#','');
+  if(VIEWS.indexOf(v)<0)v=Object.keys(state.picked).length?'my-list':'programs';
+  VIEWS.forEach(function(x){$('v-'+x).hidden=x!==v;});
+  [].forEach.call(document.querySelectorAll('nav a'),function(a){if(a.getAttribute('data-v')===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  if(v==='my-list')renderMine();
+  if(v==='programs')renderProgs();
+  if(v==='backup')renderBackup();
+  var w=$('wipe');w.textContent='Erase my saved data';w.removeAttribute('data-armed');
+}
+
+document.addEventListener('click',function(ev){
+  var b=ev.target.closest('[data-act]');if(!b)return;
+  var act=b.getAttribute('data-act'),id=b.getAttribute('data-id');
+  if(act==='add'){state.picked[id]={status:'new',checks:{}};save();renderProgs();}
+  else if(act==='log'){state.picked[id].lastCall=today();if(!state.picked[id].status||state.picked[id].status==='new')state.picked[id].status='talk';save();renderMine();}
+  else if(act==='remove'){
+    if(b.getAttribute('data-armed')){delete state.picked[id];state.custom=state.custom.filter(function(c){return c.id!==id;});save();renderMine();}
+    else{b.setAttribute('data-armed','1');b.textContent='Tap again to remove and erase its notes';}
+  }
+  else if(act==='addcustom'){
+    var name=$('c-name').value.trim();
+    if(!name){$('c-msg').textContent='Enter a program name first.';$('c-name').focus();return;}
+    var cid='c'+Date.now();
+    state.custom.push({id:cid,name:name,loc:$('c-loc').value.trim(),main:$('c-main').value.trim(),intake:$('c-intake').value.trim()});
+    state.picked[cid]={status:'new',checks:{}};
+    ['c-name','c-loc','c-main','c-intake'].forEach(function(x){$(x).value='';});
+    $('c-msg').textContent='Added. It is on your list.';save();renderProgs();
+  }
+  else if(act==='copy'){
+    var ta=$('bk');ta.value=JSON.stringify(state);
+    var fail=function(){ta.focus();ta.select();$('bk-msg').textContent='Copy did not work here. The text is selected. Copy it by hand.';};
+    try{navigator.clipboard.writeText(ta.value).then(function(){$('bk-msg').textContent='Copied. Paste it somewhere safe.';},fail);}catch(e){fail();}
+  }
+  else if(act==='restore'){
+    try{var p=JSON.parse($('bk').value);if(!p||typeof p.picked!=='object')throw 0;state=normalize(p);save(true);renderSteps();$('bk-msg').textContent='Restored.';}
+    catch(e){$('bk-msg').textContent='That text is not a backup from this page. Paste the full backup and try again.';}
+  }
+  else if(act==='wipe'){
+    if(b.getAttribute('data-armed')){state={v:1,picked:{},steps:{},custom:[]};try{localStorage.removeItem(KEY);}catch(e){}renderSum();renderSteps();renderBackup();b.textContent='Erased';b.removeAttribute('data-armed');}
+    else{b.setAttribute('data-armed','1');b.textContent='Tap again to erase. This cannot be undone';}
+  }
+});
+document.addEventListener('input',function(ev){
+  var el=ev.target;
+  if(el.id==='q'){renderProgs();return;}
+  var f=el.getAttribute&&el.getAttribute('data-f');
+  if(f&&el.tagName!=='SELECT'&&el.type!=='date'){state.picked[el.getAttribute('data-id')][f]=el.value;save(true);}
+});
+document.addEventListener('change',function(ev){
+  var el=ev.target,id=el.getAttribute&&el.getAttribute('data-id');
+  if(el.id==='ftype'){renderProgs();return;}
+  if(el.getAttribute('data-step')){state.steps[el.getAttribute('data-step')]=el.checked;save();return;}
+  if(el.getAttribute('data-ck')){var e=state.picked[id];e.checks=e.checks||{};e.checks[el.getAttribute('data-ck')]=el.checked;save();return;}
+  var f=el.getAttribute('data-f');
+  if(f){state.picked[id][f]=el.value;save();if(f==='status'||f==='nextDate')renderMine();}
+});
+window.addEventListener('hashchange',show);
+renderSum();renderSteps();renderCrisis();show();
+$('warn').style.display=storageOK?'none':'block';
+</script>
+</body>
+</html>
