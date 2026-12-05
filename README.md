@@ -76,6 +76,6 @@ If you or someone near you is in immediate danger, call 911. For a mental health
 
 If a number is wrong, a program has changed, or one is missing, any of these works:
 
-- Email [skroyer@gmail.com](mailto:skroyer@gmail.com)
+- Email [skroyer+mntx@gmail.com](mailto:skroyer+mntx@gmail.com)
 - Open an issue in this repository
 - Open a pull request with the fix
