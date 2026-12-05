@@ -74,4 +74,8 @@ If you or someone near you is in immediate danger, call 911. For a mental health
 
 ## Corrections
 
-If a number is wrong or a program has changed, open an issue or a pull request in this repository.
+If a number is wrong, a program has changed, or one is missing, any of these works:
+
+- Email [skroyer@gmail.com](mailto:skroyer@gmail.com)
+- Open an issue in this repository
+- Open a pull request with the fix
